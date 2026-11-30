@@ -14,6 +14,7 @@ const REACHABLE_COLOR := Color("#426b68")
 var unit: TacticalUnit
 var units_layer: Node2D
 var unit_selected: bool = false
+var _click_handler: Callable
 
 
 func _ready() -> void:
@@ -21,7 +22,7 @@ func _ready() -> void:
 	print("Viewport: ", get_viewport_rect().size)
 
 	center_grid()
-	print("Posição da grade: ", position)
+	print("PosiÃ§Ã£o da grade: ", position)
 	print("Escala da grade: ", scale)
 
 	queue_redraw()
@@ -29,6 +30,16 @@ func _ready() -> void:
 func configure_test_unit(test_unit: TacticalUnit, unit_layer: Node2D) -> void:
 	unit = test_unit
 	units_layer = unit_layer
+
+
+func set_click_handler(handler: Callable) -> void:
+	_click_handler = handler
+
+
+func set_interaction_state(active_unit: TacticalUnit, is_selected: bool) -> void:
+	unit = active_unit
+	unit_selected = is_selected
+	queue_redraw()
 
 
 func cell_to_units_local(cell: Vector2i) -> Vector2:
@@ -125,11 +136,14 @@ func is_inside_grid(cell: Vector2i) -> bool:
 
 
 func is_reachable(cell: Vector2i) -> bool:
+	return is_reachable_from(cell, unit.grid_cell, unit.movement_range)
+
+
+func is_reachable_from(cell: Vector2i, origin: Vector2i, movement_range: int) -> bool:
 	return (
 		is_inside_grid(cell)
-		and cell != unit.grid_cell
-		and hex_distance(unit.grid_cell, cell)
-			<= unit.movement_range
+		and cell != origin
+		and hex_distance(origin, cell) <= movement_range
 	)
 
 
@@ -172,65 +186,7 @@ func get_cell_at_position(local_mouse: Vector2) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-
-func _input(event: InputEvent) -> void:
-	if not event is InputEventMouseButton:
-		return
-
-	if (
-		event.button_index != MOUSE_BUTTON_LEFT
-		or not event.pressed
-	):
-		return
-
-	handle_click_at_global_position(get_global_mouse_position())
-
-
 func handle_click_at_global_position(global_mouse_position: Vector2) -> void:
-	var mouse_position: Vector2 = to_local(global_mouse_position)
+	if _click_handler.is_valid():
+		_click_handler.call(global_mouse_position)
 
-	# Clique na unidade: seleciona ou deseleciona.
-	var unit_center := cell_to_local(unit.grid_cell)
-
-	if mouse_position.distance_to(unit_center) <= (
-		TacticalUnit.UNIT_RADIUS + 5.0
-	):
-		unit_selected = not unit_selected
-		unit.set_selected(unit_selected)
-
-		if unit_selected:
-			print("Unidade selecionada: ", unit.unit_name)
-		else:
-			print("Unidade deselecionada.")
-
-		queue_redraw()
-		return
-
-	# Sem unidade selecionada, não há movimentação.
-	if not unit_selected:
-		return
-
-	var target_cell := get_cell_at_position(mouse_position)
-
-	if is_reachable(target_cell):
-		unit.set_grid_cell(
-			target_cell,
-			cell_to_units_local(target_cell)
-		)
-
-		print("Unidade movimentada para: ", target_cell)
-		queue_redraw()
-		return
-
-	# Primeiro clique inválido: registra a posição.
-	# Segundo clique inválido: deseleciona.
-	if not has_meta("last_invalid_click"):
-		set_meta("last_invalid_click", true)
-		return
-
-	remove_meta("last_invalid_click")
-	unit_selected = false
-	unit.set_selected(false)
-
-	print("Unidade deselecionada após dois cliques inválidos.")
-	queue_redraw()

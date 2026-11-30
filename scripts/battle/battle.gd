@@ -5,6 +5,7 @@ const TEST_UNIT_CELL: Vector2i = Vector2i(2, 2)
 
 @onready var units_layer: Node2D = $Units
 @onready var hex_grid: HexGrid = $HexGrid
+@onready var battle_controller: BattleController = $BattleController
 
 var test_unit: TacticalUnit
 
@@ -20,3 +21,5 @@ func _ready() -> void:
 		TEST_UNIT_CELL,
 		hex_grid.cell_to_units_local(TEST_UNIT_CELL)
 	)
+	battle_controller.configure(hex_grid, test_unit)
+
