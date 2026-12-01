@@ -237,3 +237,7 @@ is required.
     confirmed decision changes.
 -   Never present proposed architecture or future work as already
     implemented.
+
+## Ticket work preference
+
+When the developer asks for work related to a ticket, continue through the authorized ticket work without asking for confirmation. Use judgment to resolve routine implementation details, and ask only when a material gameplay or scope decision is genuinely unresolved.

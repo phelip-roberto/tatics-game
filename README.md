@@ -52,3 +52,26 @@ Tipos comuns: `feat` para funcionalidade, `fix` para correção, `refactor` para
 ## Escopo
 
 O jogo é single-player. Multiplayer, backend, progressão persistente e migração para 3D estão fora do escopo atual.
+
+## GitHub PR e ciclo dos tickets
+
+Use o número de uma issue GitHub real na seção **Related Issue** do corpo do PR:
+
+- Use `Closes #N` quando o PR concluir o ticket por inteiro.
+- Use `Refs #N` quando o PR estiver relacionado, mas não concluir o ticket.
+- Use `[NO-TICKET]` no título quando nenhum ticket do backlog se aplicar.
+- Título, branch, documento Markdown ou URL comum não substituem uma referência de issue.
+
+O workflow `.github/workflows/pr-ticket-project-status.yml` reage a PRs abertos, reabertos, prontos para revisão e fechados. Para uma issue RPG válida, a abertura move o item da issue no Project #1 para **In review**. Um merge com `Closes #N` move a issue para **Done** e garante que ela seja fechada. PR fechado sem merge não move para **Done**; `Refs #N` nunca fecha nem conclui o ticket.
+
+### Configuração do workflow
+
+O `GITHUB_TOKEN` é limitado ao repositório e não consegue editar este Project v2 de usuário. Crie um Personal Access Token clássico com os scopes `project` e `repo` e salve-o em **Settings → Secrets and variables → Actions** como o secret `PROJECTS_TOKEN`. Não coloque o token no repositório. Tokens fine-grained não têm suporte para Projects pertencentes a uma conta de usuário. Consulte [automação de Projects com Actions](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/automating-projects-using-actions) e [autenticação da API de Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects).
+
+O workflow limita o `GITHUB_TOKEN` a `contents: read` e `issues: write`. Ele usa `pull_request_target` para receber o secret também em PRs de forks e faz checkout apenas de `main`; não execute nem faça checkout do código enviado pelo PR nesse workflow.
+
+Os testes do parser e do ciclo de status usam apenas a biblioteca padrão do Python:
+
+```powershell
+python -m unittest discover -s tests -p test_pr_ticket_lifecycle.py
+```

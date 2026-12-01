@@ -1,40 +1,26 @@
-<!--
-PR title format (required): [RPG-XXX] <type>(<scope>): <summary>
-Replace RPG-XXX with the ticket ID from the technical backlog.
-Keep the ticket link below pointed to the ticket this PR addresses.
--->
+<!-- PR title: [RPG-XXX] type(scope): summary. Use [NO-TICKET] when no backlog ticket applies. -->
 
-## Ticket
+## Related Issue
 
-- [RPG-XXX — Ticket title](https://github.com/phelip-roberto/tatics-game/blob/main/Backlog_Tecnico_RPG_Tatico_v2_0.md)
+Closes #<issue-number>
 
-## Summary
+<!-- Use Closes #N only when this PR fully completes the issue. Use Refs #N when it is related but does not complete it. A title, branch name, backlog link, or ordinary URL is not a GitHub issue reference. -->
 
-- Describe the change.
+## Objective
+
+Describe the problem this PR solves.
+
+## Changes
+
+Summarize the implementation.
 
 ## Validation
 
-- List the checks performed and their results.
-=======
-> **Regra do repositório:** não faça commits diretamente em `main`. Abra um PR a partir de uma branch de trabalho (por exemplo, `feature/nome`, `fix/nome` ou `docs/nome`) e direcione-o à branch-base apropriada.
-
-## Issue relacionada
-<!-- Ex.: Closes #12 ou Relates to #12 -->
-Closes #
-
-## Objetivo
-<!-- Qual problema ou necessidade este PR resolve? -->
-
-## Alterações
-<!-- Resuma as mudanças principais. -->
-
-## Validação
-<!-- Liste testes/comandos e resultado. Para mudanças sem teste aplicável, explique por quê. -->
-- 
+List the checks performed and their results. Explain any checks that could not be run.
 
 ## Checklist
-- [ ] Revisei o diff e mantive o escopo do PR focado.
-- [ ] Validei o projeto ou expliquei por que a validação não se aplica.
-- [ ] Não incluí cache, builds, credenciais ou segredos.
-- [ ] Atualizei a documentação relacionada, quando necessário.
-- [ ] Incluí capturas de tela ou vídeo quando a mudança visual exigir.
+
+- [ ] The diff is focused on the referenced issue.
+- [ ] Validation is complete or its limitation is explained.
+- [ ] No cache, build output, credentials, or secrets are included.
+- [ ] Related documentation is updated when needed.

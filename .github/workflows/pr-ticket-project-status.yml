@@ -1,0 +1,28 @@
+name: PR ticket project status
+
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, closed]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sync-ticket-status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # pull_request_target has access to secrets. Always execute trusted main
+      # branch code; never check out or run the pull request head.
+      - name: Check out trusted workflow code
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Update referenced RPG issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PROJECTS_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+        run: python3 .github/scripts/pr_ticket_lifecycle.py
