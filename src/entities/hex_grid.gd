@@ -2,6 +2,8 @@
 extends Node2D
 class_name HexGrid
 
+const ActionValidatorScript = preload("res://src/core/action_validator.gd")
+
 const GRID_WIDTH: int = 12
 const GRID_HEIGHT: int = 12
 const HEX_SIZE: float = 28.0
@@ -15,6 +17,7 @@ var unit: TacticalUnit
 var units_layer: Node2D
 var unit_selected: bool = false
 var _click_handler: Callable
+var _action_validator: ActionValidator = ActionValidatorScript.new()
 
 
 func _ready() -> void:
@@ -118,12 +121,7 @@ func center_grid() -> void:
 
 
 func hex_distance(a: Vector2i, b: Vector2i) -> int:
-	var dq: int = a.x - b.x
-	var dr: int = a.y - b.y
-
-	return int(
-		(abs(dq) + abs(dr) + abs(dq + dr)) / 2
-	)
+	return _action_validator.hex_distance(a, b)
 
 
 func is_inside_grid(cell: Vector2i) -> bool:
@@ -136,15 +134,27 @@ func is_inside_grid(cell: Vector2i) -> bool:
 
 
 func is_reachable(cell: Vector2i) -> bool:
-	return is_reachable_from(cell, unit.grid_cell, unit.movement_range)
-
-
-func is_reachable_from(cell: Vector2i, origin: Vector2i, movement_range: int) -> bool:
-	return (
-		is_inside_grid(cell)
-		and cell != origin
-		and hex_distance(origin, cell) <= movement_range
+	return is_reachable_from(
+		cell,
+		unit.grid_cell,
+		unit.movement_range,
+		unit.current_hp
 	)
+
+
+func is_reachable_from(
+	cell: Vector2i,
+	origin: Vector2i,
+	movement_range: int,
+	current_hp: int
+) -> bool:
+	return _action_validator.validate_move(
+		current_hp,
+		origin,
+		cell,
+		movement_range,
+		Vector2i(GRID_WIDTH, GRID_HEIGHT)
+	).is_valid
 
 
 func _draw() -> void:
