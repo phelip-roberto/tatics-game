@@ -9,6 +9,9 @@ const REASON_DESTINATION_OUT_OF_BOUNDS: StringName = &"destination_out_of_bounds
 const REASON_DESTINATION_IS_ORIGIN: StringName = &"destination_is_origin"
 const REASON_DESTINATION_OUT_OF_RANGE: StringName = &"destination_out_of_range"
 
+# TODO(RPG-005): the current prototype only has a player action flow. When an
+# enemy action executor is added, route its movement checks through this class.
+
 
 func validate_actor(current_hp: int) -> ActionValidationResult:
 	if current_hp <= 0:
