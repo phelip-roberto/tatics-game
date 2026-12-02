@@ -1,6 +1,7 @@
 extends SceneTree
 
-const HexGridScript = preload("res://scripts/grid/hex_grid.gd")
+const HexGridScript = preload("res://src/entities/hex_grid.gd")
+const ActionValidatorScript = preload("res://src/core/action_validator.gd")
 
 var _failure_count: int = 0
 
@@ -8,6 +9,7 @@ var _failure_count: int = 0
 func _initialize() -> void:
 	_test_hex_distance()
 	_test_grid_bounds()
+	_test_action_validation()
 	_finish()
 
 
@@ -26,6 +28,66 @@ func _test_grid_bounds() -> void:
 	_check(not grid.is_inside_grid(Vector2i(-1, 0)), "negative column is outside the grid")
 	_check(not grid.is_inside_grid(Vector2i(12, 0)), "column past width is outside the grid")
 	grid.free()
+
+
+func _test_action_validation() -> void:
+	var validator: ActionValidator = ActionValidatorScript.new()
+	var origin: Vector2i = Vector2i(2, 2)
+	var grid_size: Vector2i = Vector2i(12, 12)
+	var original_hp: int = 100
+	var original_origin: Vector2i = origin
+
+	var valid_move: ActionValidationResult = validator.validate_move(
+		original_hp, origin, Vector2i(3, 2), 3, grid_size
+	)
+	_check(valid_move.is_valid, "living actor can move within range")
+	_check(valid_move.reason == &"", "valid action has no failure reason")
+
+	var incapacitated_move: ActionValidationResult = validator.validate_move(
+		0, origin, Vector2i(3, 2), 3, grid_size
+	)
+	_check(
+		not incapacitated_move.is_valid
+		and incapacitated_move.reason == ActionValidator.REASON_ACTOR_INCAPACITATED,
+		"incapacitated actor cannot move"
+	)
+
+	var distant_move: ActionValidationResult = validator.validate_move(
+		original_hp, origin, Vector2i(6, 2), 3, grid_size
+	)
+	_check(
+		not distant_move.is_valid
+		and distant_move.reason == ActionValidator.REASON_DESTINATION_OUT_OF_RANGE,
+		"destination outside movement range is rejected"
+	)
+
+	var outside_move: ActionValidationResult = validator.validate_move(
+		original_hp, origin, Vector2i(-1, 2), 3, grid_size
+	)
+	_check(
+		not outside_move.is_valid
+		and outside_move.reason == ActionValidator.REASON_DESTINATION_OUT_OF_BOUNDS,
+		"destination outside the grid is rejected"
+	)
+	var invalid_origin_move: ActionValidationResult = validator.validate_move(
+		original_hp, Vector2i(-1, 2), Vector2i(0, 2), 3, grid_size
+	)
+	_check(
+		not invalid_origin_move.is_valid
+		and invalid_origin_move.reason == ActionValidator.REASON_ACTOR_OUT_OF_BOUNDS,
+		"actor outside the grid cannot move"
+	)
+
+	var same_cell_move: ActionValidationResult = validator.validate_move(
+		original_hp, origin, origin, 3, grid_size
+	)
+	_check(
+		not same_cell_move.is_valid
+		and same_cell_move.reason == ActionValidator.REASON_DESTINATION_IS_ORIGIN,
+		"destination equal to origin is rejected"
+	)
+	_check(original_hp == 100 and origin == original_origin, "validation has no side effects")
+	validator.free()
 
 
 func _check(condition: bool, description: String) -> void:
