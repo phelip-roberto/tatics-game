@@ -2,6 +2,7 @@ extends SceneTree
 
 const HexGridScript = preload("res://src/entities/hex_grid.gd")
 const ActionValidatorScript = preload("res://src/core/action_validator.gd")
+const HexBoardScript = preload("res://src/core/hex_board.gd")
 
 var _failure_count: int = 0
 
@@ -9,6 +10,7 @@ var _failure_count: int = 0
 func _initialize() -> void:
 	_test_hex_distance()
 	_test_grid_bounds()
+	_test_hex_board()
 	_test_action_validation()
 	_finish()
 
@@ -28,6 +30,19 @@ func _test_grid_bounds() -> void:
 	_check(not grid.is_inside_grid(Vector2i(-1, 0)), "negative column is outside the grid")
 	_check(not grid.is_inside_grid(Vector2i(12, 0)), "column past width is outside the grid")
 	grid.free()
+
+
+func _test_hex_board() -> void:
+	var board: HexBoard = HexBoardScript.new()
+	_check(board.width == 12 and board.height == 12, "logical board defaults to 12 by 12")
+	_check(board.contains_cell(Vector2i(5, 5)), "logical board contains its center cell")
+	_check(board.contains_cell(Vector2i.ZERO), "logical board contains top-left corner")
+	_check(board.contains_cell(Vector2i(11, 11)), "logical board contains bottom-right corner")
+	_check(not board.contains_cell(Vector2i(-1, 0)), "logical board rejects left edge overflow")
+	_check(not board.contains_cell(Vector2i(12, 0)), "logical board rejects right edge overflow")
+	_check(not board.contains_cell(Vector2i(0, 12)), "logical board rejects bottom edge overflow")
+	_check(board.get_cells().size() == 144, "logical board exposes all 144 cells without rendering")
+	board.free()
 
 
 func _test_action_validation() -> void:
