@@ -3,9 +3,8 @@ extends Node2D
 class_name HexGrid
 
 const ActionValidatorScript = preload("res://src/core/action_validator.gd")
+const HexBoardScript = preload("res://src/core/hex_board.gd")
 
-const GRID_WIDTH: int = 12
-const GRID_HEIGHT: int = 12
 const HEX_SIZE: float = 28.0
 const GRID_MARGIN: float = 24.0
 
@@ -18,6 +17,7 @@ var units_layer: Node2D
 var unit_selected: bool = false
 var _click_handler: Callable
 var _action_validator: ActionValidator = ActionValidatorScript.new()
+var _board: HexBoard = HexBoardScript.new()
 
 
 func _ready() -> void:
@@ -81,8 +81,8 @@ func get_grid_bounds() -> Rect2:
 	var max_x := -INF
 	var max_y := -INF
 
-	for row in range(GRID_HEIGHT):
-		for col in range(GRID_WIDTH):
+	for row in range(_board.height):
+		for col in range(_board.width):
 			var center := cell_to_local(Vector2i(col, row))
 
 			for point in get_hex_points(center):
@@ -125,12 +125,7 @@ func hex_distance(a: Vector2i, b: Vector2i) -> int:
 
 
 func is_inside_grid(cell: Vector2i) -> bool:
-	return (
-		cell.x >= 0
-		and cell.x < GRID_WIDTH
-		and cell.y >= 0
-		and cell.y < GRID_HEIGHT
-	)
+	return _board.contains_cell(cell)
 
 
 func is_reachable(cell: Vector2i) -> bool:
@@ -153,13 +148,13 @@ func is_reachable_from(
 		origin,
 		cell,
 		movement_range,
-		Vector2i(GRID_WIDTH, GRID_HEIGHT)
+		Vector2i(_board.width, _board.height)
 	).is_valid
 
 
 func _draw() -> void:
-	for row in range(GRID_HEIGHT):
-		for col in range(GRID_WIDTH):
+	for row in range(_board.height):
+		for col in range(_board.width):
 			var cell := Vector2i(col, row)
 			var points := get_hex_points(cell_to_local(cell))
 
@@ -182,8 +177,8 @@ func _draw() -> void:
 
 
 func get_cell_at_position(local_mouse: Vector2) -> Vector2i:
-	for row in range(GRID_HEIGHT):
-		for col in range(GRID_WIDTH):
+	for row in range(_board.height):
+		for col in range(_board.width):
 			var cell := Vector2i(col, row)
 			var polygon := get_hex_points(cell_to_local(cell))
 
