@@ -46,7 +46,12 @@ func set_interaction_state(active_unit: TacticalUnit, is_selected: bool) -> void
 
 
 func cell_to_units_local(cell: Vector2i) -> Vector2:
-	return units_layer.to_local(to_global(cell_to_local(cell)))
+	var cell_global_position: Vector2 = to_global(cell_to_local(cell))
+	return units_layer.to_local(cell_global_position)
+
+
+func global_position_to_cell(global_position: Vector2) -> Vector2i:
+	return get_cell_at_position(to_local(global_position))
 
 
 func cell_to_local(cell: Vector2i) -> Vector2:
