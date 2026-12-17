@@ -6,7 +6,7 @@ var failures: int = 0
 
 
 func _initialize() -> void:
-	var state: UnitState = UnitStateScript.new()
+	var state: Variant = UnitStateScript.new()
 	_check(state.can_act(), "active unit can act")
 	_check(state.occupies_cell(), "active unit occupies its cell")
 	_check(not state.can_be_revived(), "active unit is not a revive target")
@@ -35,3 +35,4 @@ func _check(condition: bool, message: String) -> void:
 	else:
 		failures += 1
 		push_error("FAIL: " + message)
+
