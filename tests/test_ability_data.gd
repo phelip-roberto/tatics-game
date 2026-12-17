@@ -12,7 +12,7 @@ func _initialize() -> void:
 
 	ability.ability_id = &"generic"
 	ability.display_name = "Generic ability"
-	ability.ability_type = AbilityDataScript.AbilityType.SUPPORT
+	ability.ability_type = &"generic_type"
 	ability.mana_cost = 2
 	_check(ability.is_valid(), "complete generic ability data is valid")
 	_check(ability.parameters.is_empty(), "no unapproved ability parameters are assumed")
