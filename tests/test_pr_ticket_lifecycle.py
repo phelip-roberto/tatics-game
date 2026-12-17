@@ -42,7 +42,7 @@ def make_project_response(
         "fieldValues": {
             "nodes": [{
                 "name": pr_status,
-                "optionId": f"option-{pr_status.lower().replace(' ', '-')} ".strip(),
+                "optionId": f"option-{pr_status.lower().replace(' ', '-')}",
                 "field": {"id": "status-field", "name": "Status"},
             }]
         },
