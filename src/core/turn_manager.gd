@@ -1,6 +1,52 @@
 extends RefCounted
 class_name TurnManager
 
+var initiative: Array[Dictionary] = []
+var active_index: int = -1
+var round_number: int = 0
+
+
+func start_battle(units: Array[Dictionary]) -> void:
+	initiative = calculate_initiative(units)
+	active_index = -1
+	round_number = 0
+	_advance_to_next_active()
+
+
+func get_active_unit() -> Dictionary:
+	if active_index < 0 or active_index >= initiative.size():
+		return {}
+	return initiative[active_index]
+
+
+func advance_turn() -> Dictionary:
+	if initiative.is_empty():
+		return {}
+	_advance_to_next_active()
+	return get_active_unit()
+
+
+func _advance_to_next_active() -> void:
+	var start_index: int = active_index
+	for _step: int in range(initiative.size()):
+		active_index = (active_index + 1) % initiative.size()
+		if active_index == 0 and start_index >= 0:
+			round_number += 1
+		if _is_unit_active(initiative[active_index]):
+			if round_number == 0:
+				round_number = 1
+			return
+	active_index = -1
+
+
+func _is_unit_active(unit: Dictionary) -> bool:
+	if bool(unit.get("removed", false)):
+		return false
+	var lifecycle: Variant = unit.get("lifecycle", 0)
+	if lifecycle is String:
+		return lifecycle == "ACTIVE" or lifecycle == "active"
+	return int(lifecycle) == 0
+
 ## Computes a fixed initiative order from unit data dictionaries.
 ## Each entry must provide integer `speed` and `intelligence` fields.
 ## Equal values on both fields remain tied; input order is retained only so
