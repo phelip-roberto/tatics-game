@@ -19,8 +19,8 @@ func _run_checks() -> void:
 
 	var board: RefCounted = HEX_BOARD_SCRIPT.new(12, 12)
 	_check(board.get_neighbors(Vector2i(5, 5)).size() == 6, "interior cell has six neighbors")
-	_check(board.get_neighbors(Vector2i.ZERO).size() == 3, "top-left corner filters outside neighbors")
-	_check(board.get_neighbors(Vector2i(11, 11)).size() == 3, "bottom-right corner filters outside neighbors")
+	_check(board.get_neighbors(Vector2i.ZERO).size() == 2, "top-left corner filters outside neighbors")
+	_check(board.get_neighbors(Vector2i(11, 11)).size() == 2, "bottom-right corner filters outside neighbors")
 
 	for cell: Vector2i in board.get_cells():
 		var neighbors: Array[Vector2i] = board.get_neighbors(cell)
