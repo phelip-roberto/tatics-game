@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synchronize referenced RPG issues with user-owned GitHub Project #1."""
+"""Synchronize RPG ticket and pull request items with user Project #1."""
 
 from __future__ import annotations
 
@@ -26,13 +26,33 @@ RPG_ISSUE_TITLE_PATTERN = re.compile(r"^RPG-(\d{3})\s+—\s+")
 NO_TICKET_PATTERN = re.compile(r"\[NO-TICKET\]", re.IGNORECASE)
 
 LOOKUP_QUERY = """
-query($owner: String!, $repo: String!, $issueNumber: Int!,
+query($owner: String!, $repo: String!, $issueNumber: Int!, $pullRequestNumber: Int!,
       $projectOwner: String!, $projectNumber: Int!) {
   repository(owner: $owner, name: $repo) {
     issue(number: $issueNumber) {
       number
       title
       repository { nameWithOwner }
+      projectItems(first: 100) {
+        nodes {
+          id
+          project { id }
+          fieldValues(first: 100) {
+            nodes {
+              ... on ProjectV2ItemFieldSingleSelectValue {
+                name
+                optionId
+                field {
+                  ... on ProjectV2SingleSelectField { id name }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    pullRequest(number: $pullRequestNumber) {
+      number
       projectItems(first: 100) {
         nodes {
           id
@@ -244,6 +264,7 @@ def close_repository_issue(issue_number: int, token: str) -> None:
 
 def synchronize_issue(
     target: StatusTarget,
+    pull_request_number: int,
     projects_token: str,
     github_token: str,
 ) -> None:
@@ -251,6 +272,7 @@ def synchronize_issue(
         "owner": REPOSITORY_OWNER,
         "repo": REPOSITORY_NAME,
         "issueNumber": target.issue_number,
+        "pullRequestNumber": pull_request_number,
         "projectOwner": PROJECT_OWNER,
         "projectNumber": PROJECT_NUMBER,
     }
@@ -308,7 +330,7 @@ def synchronize_issue(
             f"Project Status option {target.status!r} is missing."
         )
 
-    project_item = next(
+    issue_project_item = next(
         (
             item
             for item in (issue.get("projectItems") or {}).get("nodes", [])
@@ -316,43 +338,83 @@ def synchronize_issue(
         ),
         None,
     )
-    if project_item is None:
+    if issue_project_item is None:
         print(
             f"::warning::Issue #{target.issue_number} is not in Project "
-            f"#{PROJECT_NUMBER}; no project status was changed."
+            f"#{PROJECT_NUMBER}; its status was not changed."
+        )
+    else:
+        _set_project_item_status(
+            issue_project_item,
+            project_id,
+            status_field["id"],
+            option["id"],
+            target.status,
+            f"Issue #{target.issue_number}",
+            projects_token,
+        )
+
+    pull_request = (data.get("repository") or {}).get("pullRequest")
+    if pull_request is None:
+        print(f"::warning::Pull request #{pull_request_number} was not found; skipping its status.")
+        return
+    pull_request_project_item = next(
+        (
+            item
+            for item in (pull_request.get("projectItems") or {}).get("nodes", [])
+            if (item.get("project") or {}).get("id") == project_id
+        ),
+        None,
+    )
+    if pull_request_project_item is None:
+        print(
+            f"::warning::Pull request #{pull_request_number} is not in Project "
+            f"#{PROJECT_NUMBER}; its status was not changed."
         )
         return
+    _set_project_item_status(
+        pull_request_project_item,
+        project_id,
+        status_field["id"],
+        option["id"],
+        target.status,
+        f"Pull request #{pull_request_number}",
+        projects_token,
+    )
 
+
+def _set_project_item_status(
+    project_item: dict[str, Any],
+    project_id: str,
+    field_id: str,
+    option_id: str,
+    target_status: str,
+    label: str,
+    projects_token: str,
+) -> None:
     current_status = next(
         (
             value.get("name")
             for value in (project_item.get("fieldValues") or {}).get("nodes", [])
-            if (value.get("field") or {}).get("id") == status_field.get("id")
+            if (value.get("field") or {}).get("id") == field_id
         ),
         None,
     )
-    if current_status == target.status:
-        print(
-            f"Issue #{target.issue_number} already has status "
-            f"{target.status}; no update needed."
-        )
+    if current_status == target_status:
+        print(f"{label} already has status {target_status}; no update needed.")
         return
-
     run_graphql(
         UPDATE_STATUS_MUTATION,
         projects_token,
         {
             "projectId": project_id,
             "itemId": project_item["id"],
-            "fieldId": status_field["id"],
-            "optionId": option["id"],
+            "fieldId": field_id,
+            "optionId": option_id,
         },
     )
     previous = current_status or "(unset)"
-    print(
-        f"Issue #{target.issue_number}: project status "
-        f"{previous} -> {target.status}."
-    )
+    print(f"{label}: project status {previous} -> {target_status}.")
 
 
 def process_pull_request_event(
@@ -362,6 +424,7 @@ def process_pull_request_event(
     body: str,
     projects_token: str,
     github_token: str,
+    pull_request_number: int = 0,
 ) -> None:
     references = parse_issue_references(title, body)
     targets = targets_for_event(action, merged, references)
@@ -377,7 +440,12 @@ def process_pull_request_event(
             "with project and repo scopes as a repository Actions secret."
         )
     for target in targets:
-        synchronize_issue(target, projects_token, github_token)
+        synchronize_issue(
+            target,
+            pull_request_number,
+            projects_token,
+            github_token,
+        )
 
 
 def main() -> int:
@@ -391,6 +459,7 @@ def main() -> int:
         process_pull_request_event(
             action=event.get("action", ""),
             merged=bool(pull_request.get("merged", False)),
+            pull_request_number=int(pull_request.get("number", 0)),
             title=pull_request.get("title", ""),
             body=pull_request.get("body") or "",
             projects_token=os.environ.get("PROJECTS_TOKEN", ""),
