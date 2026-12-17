@@ -19,7 +19,9 @@ sys.modules[SPEC.name] = LIFECYCLE
 SPEC.loader.exec_module(LIFECYCLE)
 
 
-def make_project_response(status="Backlog", in_project=True):
+def make_project_response(
+    status="Backlog", pr_status="Backlog", in_project=True, pr_in_project=True
+):
     item = {
         "id": "issue-project-item",
         "project": {"id": "project-1"},
@@ -34,6 +36,17 @@ def make_project_response(status="Backlog", in_project=True):
         },
     }
     project_items = [item] if in_project else []
+    pr_item = {
+        "id": "pr-project-item",
+        "project": {"id": "project-1"},
+        "fieldValues": {
+            "nodes": [{
+                "name": pr_status,
+                "optionId": f"option-{pr_status.lower().replace(' ', '-')} ".strip(),
+                "field": {"id": "status-field", "name": "Status"},
+            }]
+        },
+    }
     return {
         "repository": {
             "issue": {
@@ -41,7 +54,11 @@ def make_project_response(status="Backlog", in_project=True):
                 "title": "RPG-004 — Criar coordenador da batalha",
                 "repository": {"nameWithOwner": "phelip-roberto/tatics-game"},
                 "projectItems": {"nodes": project_items},
-            }
+            },
+            "pullRequest": {
+                "number": 12,
+                "projectItems": {"nodes": [pr_item] if pr_in_project else []},
+            },
         },
         "user": {
             "projectV2": {
@@ -110,6 +127,7 @@ class PullRequestLifecycleTests(unittest.TestCase):
             LIFECYCLE.process_pull_request_event(
                 action=action,
                 merged=merged,
+                pull_request_number=12,
                 title=title,
                 body=body,
                 projects_token="projects-token",
@@ -119,22 +137,26 @@ class PullRequestLifecycleTests(unittest.TestCase):
 
     def test_opened_closes_moves_issue_item_to_in_review(self):
         calls, closes = self.run_event("opened", False, "Closes #4")
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 3)
         mutation = calls[1][2]
         self.assertEqual(mutation["itemId"], "issue-project-item")
         self.assertEqual(mutation["optionId"], "option-in-review")
+        self.assertEqual(calls[2][2]["itemId"], "pr-project-item")
+        self.assertEqual(calls[2][2]["optionId"], "option-in-review")
         self.assertEqual(closes, [])
 
     def test_opened_refs_moves_issue_item_to_in_review(self):
         calls, closes = self.run_event("opened", False, "Refs #4")
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 3)
         self.assertEqual(calls[1][2]["optionId"], "option-in-review")
+        self.assertEqual(calls[2][2]["optionId"], "option-in-review")
         self.assertEqual(closes, [])
 
     def test_merged_closes_moves_issue_to_done_and_closes_it(self):
         calls, closes = self.run_event("closed", True, "Closes #4")
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 3)
         self.assertEqual(calls[1][2]["optionId"], "option-done")
+        self.assertEqual(calls[2][2]["optionId"], "option-done")
         self.assertEqual(closes, [4])
 
     def test_closed_without_merge_does_not_update_or_close(self):
@@ -160,19 +182,27 @@ class PullRequestLifecycleTests(unittest.TestCase):
     def test_issue_not_in_project_is_non_fatal(self):
         response = make_project_response(in_project=False)
         calls, closes = self.run_event("opened", False, "Closes #4", response=response)
-        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(calls), 2)
         self.assertEqual(closes, [])
 
     def test_merged_closes_still_closes_issue_missing_from_project(self):
         response = make_project_response(in_project=False)
         calls, closes = self.run_event("closed", True, "Closes #4", response=response)
-        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(calls), 2)
         self.assertEqual(closes, [4])
 
     def test_repeated_event_does_not_write_status_twice(self):
-        response = make_project_response(status="In review")
+        response = make_project_response(status="In review", pr_status="In review")
         calls, closes = self.run_event("opened", False, "Closes #4", response=response)
         self.assertEqual(len(calls), 1)
+        self.assertEqual(closes, [])
+
+    def test_opened_pr_item_moves_even_when_ticket_is_already_in_review(self):
+        response = make_project_response(status="In review", pr_status="Backlog")
+        calls, closes = self.run_event("opened", False, "Refs #4", response=response)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1][2]["itemId"], "pr-project-item")
+        self.assertEqual(calls[1][2]["optionId"], "option-in-review")
         self.assertEqual(closes, [])
 
     def test_missing_issue_reference_is_a_noop_without_token(self):

@@ -62,13 +62,13 @@ Use o número de uma issue GitHub real na seção **Related Issue** do corpo do 
 - Use `[NO-TICKET]` no título quando nenhum ticket do backlog se aplicar.
 - Título, branch, documento Markdown ou URL comum não substituem uma referência de issue.
 
-O workflow `.github/workflows/pr-ticket-project-status.yml` reage a PRs abertos, reabertos, prontos para revisão e fechados. Para uma issue RPG válida, a abertura move o item da issue no Project #1 para **In review**. Um merge com `Closes #N` move a issue para **Done** e garante que ela seja fechada. PR fechado sem merge não move para **Done**; `Refs #N` nunca fecha nem conclui o ticket.
+O workflow `.github/workflows/pr-ticket-project-status.yml` reage a PRs abertos, reabertos, prontos para revisão e fechados. Ao abrir um PR com `Refs #N` ou `Closes #N`, ele move tanto o item do ticket quanto o item do PR no Project #1 para **In review**. Um merge com `Closes #N` move ambos para **Done** e fecha o ticket. PR fechado sem merge não move para **Done**; `Refs #N` nunca fecha nem conclui o ticket.
 
 ### Configuração do workflow
 
 O `GITHUB_TOKEN` é limitado ao repositório e não consegue editar este Project v2 de usuário. Crie um Personal Access Token clássico com os scopes `project` e `repo` e salve-o em **Settings → Secrets and variables → Actions** como o secret `PROJECTS_TOKEN`. Não coloque o token no repositório. Tokens fine-grained não têm suporte para Projects pertencentes a uma conta de usuário. Consulte [automação de Projects com Actions](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/automating-projects-using-actions) e [autenticação da API de Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects).
 
-O workflow limita o `GITHUB_TOKEN` a `contents: read` e `issues: write`. Ele usa `pull_request_target` para receber o secret também em PRs de forks e faz checkout apenas de `main`; não execute nem faça checkout do código enviado pelo PR nesse workflow.
+O workflow limita o `GITHUB_TOKEN` a `contents: read` e `issues: write`. Ele usa `pull_request` e só roda em PRs do próprio repositório, pois PRs de forks não recebem o secret `PROJECTS_TOKEN`. O workflow faz checkout apenas de `main`; não execute nem faça checkout do código enviado pelo PR nesse workflow.
 
 Os testes do parser e do ciclo de status usam apenas a biblioteca padrão do Python:
 

@@ -23,7 +23,7 @@ jobs:
           ref: main
           persist-credentials: false
 
-      - name: Update referenced RPG issue
+      - name: Update referenced ticket and pull request items
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PROJECTS_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
