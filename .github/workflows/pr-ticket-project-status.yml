@@ -1,7 +1,7 @@
 name: PR ticket project status
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review, closed]
 
 permissions:
@@ -10,11 +10,13 @@ permissions:
 
 jobs:
   sync-ticket-status:
+    # Fork PRs do not have the PROJECTS_TOKEN secret; only synchronize PRs
+    # whose branch belongs to this repository.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # pull_request_target has access to secrets. Always execute trusted main
-      # branch code; never check out or run the pull request head.
+      # Always execute trusted main branch code; never check out or run the PR head.
       - name: Check out trusted workflow code
         uses: actions/checkout@v7.0.1
         with:
